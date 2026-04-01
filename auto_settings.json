@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "interval_minutes": 60,
+  "schedule_time": "09:00",
+  "mode": "interval",
+  "auto_upload": true
+}

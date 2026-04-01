@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ДОКС — Создание заявок</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  .nav-bar { display:flex; gap:12px; margin-bottom:20px; }
+  .nav-link { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.15s; font-family:'Golos Text',sans-serif; }
+  .nav-link.active { background:rgba(110,231,183,0.15); color:#6ee7b7; border:1px solid rgba(110,231,183,0.3); }
+  .nav-link:not(.active) { background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+  .nav-link:not(.active):hover { color:var(--text); border-color:var(--accent); }
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: #252a3a;
+    --accent: #4f8ef7;
+    --accent2: #6ee7b7;
+    --warn: #f59e42;
+    --danger: #f87171;
+    --ok: #4ade80;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --font: 'Golos Text', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header { margin-bottom: 40px; }
+
+  .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #6ee7b7, #3b82f6);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .subtitle { font-size: 13px; color: var(--muted); margin-left: 48px; }
+
+  .section-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+  }
+
+  .btn-add {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text);
+    font-family: var(--font); font-size: 13px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-add:hover { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+
+  .jobs-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+
+  .job-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .job-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .job-num { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .job-header-btns { display: flex; gap: 8px; align-items: center; }
+
+  .btn-run-single {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 12px;
+    background: rgba(110,231,183,0.1); border: 1px solid rgba(110,231,183,0.3);
+    border-radius: 6px; color: var(--accent2);
+    font-family: var(--font); font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-run-single:hover { background: rgba(110,231,183,0.2); border-color: var(--accent2); }
+  .btn-run-single:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-remove {
+    width: 26px; height: 26px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .btn-remove:hover { background: rgba(248,113,113,0.1); border-color: var(--danger); color: var(--danger); }
+
+  .btn-duplicate {
+    width: 26px; height: 26px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    cursor: pointer; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .btn-duplicate:hover { background: rgba(79,142,247,0.1); border-color: var(--accent); color: var(--accent); }
+
+  /* File drop */
+  .drop-zone {
+    border: 1.5px dashed var(--border); border-radius: 8px;
+    padding: 16px 18px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; gap: 10px; min-height: 52px;
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent2); background: rgba(110,231,183,0.05); }
+  .drop-zone.has-file { border-style: solid; border-color: rgba(110,231,183,0.4); background: rgba(110,231,183,0.04); }
+
+  .drop-icon { font-size: 18px; flex-shrink: 0; }
+  .drop-text { flex: 1; min-width: 0; }
+  .drop-main { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drop-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  input[type="file"] { display: none; }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+
+  input[type="text"], input[type="number"] {
+    width: 100%; padding: 10px 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: var(--mono); font-size: 13px;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+  .advanced-toggle {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+    cursor: pointer; user-select: none; width: fit-content;
+    margin-top: 12px;
+  }
+  .advanced-toggle:hover { color: var(--text); }
+
+  .advanced-panel {
+    display: none; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .advanced-panel.open { display: block; }
+
+  .adv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Launch */
+  .launch-row { margin-bottom: 32px; }
+
+  .btn-launch {
+    width: 100%; padding: 14px 24px;
+    background: linear-gradient(135deg, #6ee7b7, #3b82f6);
+    border: none; border-radius: 10px;
+    color: #0d1117; font-family: var(--font); font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-launch:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(110,231,183,0.25); }
+  .btn-launch:active { transform: translateY(0); }
+  .btn-launch:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Tasks */
+  .tasks-section { display: none; }
+  .tasks-section.visible { display: block; }
+
+  .task-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 16px;
+    overflow: hidden; animation: slideIn 0.2s ease;
+  }
+
+  .task-head {
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .task-status-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--muted);
+  }
+  .task-status-dot.running { background: var(--accent); animation: pulse 1.2s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(79,142,247,0.4); }
+    50%       { opacity: 0.8; box-shadow: 0 0 0 4px rgba(79,142,247,0); }
+  }
+  .task-status-dot.done      { background: var(--ok); }
+  .task-status-dot.error     { background: var(--danger); }
+  .task-status-dot.cancelled { background: var(--warn); }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .task-stats { display: flex; gap: 16px; font-size: 13px; font-family: var(--mono); flex-shrink: 0; }
+  .stat-ok   { color: var(--ok); }
+  .stat-fail { color: var(--danger); }
+
+  .task-btns { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  .btn-stop {
+    padding: 5px 12px;
+    background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 6px; color: var(--danger);
+    font-family: var(--font); font-size: 12px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-stop:hover { background: rgba(248,113,113,0.2); border-color: var(--danger); }
+
+  .btn-close-task {
+    width: 26px; height: 26px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted);
+    cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .btn-close-task:hover { background: rgba(248,113,113,0.1); border-color: var(--danger); color: var(--danger); }
+
+  .btn-download {
+    padding: 5px 12px;
+    background: rgba(110,231,183,0.1); border: 1px solid rgba(110,231,183,0.3);
+    border-radius: 6px; color: var(--accent2);
+    font-family: var(--font); font-size: 12px;
+    text-decoration: none; transition: all 0.15s;
+  }
+  .btn-download:hover { background: rgba(110,231,183,0.2); }
+
+  .progress-wrap { height: 3px; background: var(--border); }
+  .progress-bar  { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.3s ease; width: 0%; }
+
+  .log-terminal {
+    background: #080a0f; padding: 14px 18px;
+    max-height: 260px; overflow-y: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7;
+  }
+  .log-terminal::-webkit-scrollbar { width: 4px; }
+  .log-terminal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-line { display: flex; gap: 10px; }
+  .log-time { color: #3d4a65; flex-shrink: 0; }
+  .log-msg        { color: #8899bb; }
+  .log-msg.ok     { color: var(--ok); }
+  .log-msg.error  { color: var(--danger); }
+  .log-msg.warn   { color: var(--warn); }
+  .log-msg.info   { color: #7090d0; }
+
+  .empty-log { color: var(--muted); font-size: 12px; font-family: var(--mono); opacity: 0.5; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="nav-bar">
+    <a href="/" class="nav-link">MIMI Parser</a>
+    <a href="/manual" class="nav-link active">Ручной загрузчик</a>
+  </div>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">✚</div>
+      <h1>Создание заявок</h1>
+    </div>
+    <div class="subtitle">Массовое создание заявок из таблицы · ДОКС</div>
+  </header>
+
+  <!-- Global default date -->
+  <div style="margin-bottom:24px;">
+    <div class="field-group" style="max-width:260px;">
+      <label>Срок устранения по умолчанию</label>
+      <input type="text" id="globalDate" placeholder="дд.мм.гггг чч:мм"
+        oninput="autoFormatDate(this)"
+        style="font-size:14px; padding:12px 14px; border-color: rgba(110,231,183,0.4);">
+    </div>
+  </div>
+
+  <div class="section-row">
+    <span class="section-label">Задания</span>
+    <button class="btn-add" onclick="addJob()">＋ Добавить файл</button>
+  </div>
+
+  <div class="jobs-list" id="jobsList"></div>
+
+  <div class="launch-row">
+    <button class="btn-launch" id="btnLaunch" onclick="launchAll()">▶ Запустить все задания</button>
+  </div>
+
+  <div class="tasks-section" id="tasksSection">
+    <div class="section-row" style="margin-bottom:16px">
+      <span class="section-label">Выполнение</span>
+    </div>
+    <div id="tasksList"></div>
+  </div>
+
+</div>
+
+<script>
+let jobCount = 0;
+const uploadedFiles = {};  // jobId -> {file, original}
+const taskPollers   = {};
+const jobRunCount   = {};  // jobId -> кол-во запусков
+
+function addJob() {
+  jobCount++;
+  const id = jobCount;
+  const div = document.createElement('div');
+  div.className = 'job-card';
+  div.id = `job-${id}`;
+  div.innerHTML = `
+    <div class="job-header">
+      <span class="job-num">Задание ${id}</span>
+      <div class="job-header-btns">
+        <button class="btn-run-single" id="btn-run-${id}" onclick="launchOne(${id})">▶ Запустить</button>
+        <button class="btn-duplicate" onclick="duplicateJob(${id})" title="Дублировать задание">⧉</button>
+        <button class="btn-remove" onclick="removeJob(${id})">✕</button>
+      </div>
+    </div>
+    <div class="drop-zone" id="dz-${id}"
+      onclick="document.getElementById('fi-${id}').click()"
+      ondragover="onDragOver(event,${id})"
+      ondragleave="onDragLeave(event,${id})"
+      ondrop="onDrop(event,${id})">
+      <span class="drop-icon">📂</span>
+      <div class="drop-text">
+        <div class="drop-main" id="dz-name-${id}">Нажмите или перетащите файл</div>
+        <div class="drop-sub"  id="dz-sub-${id}">CSV или XLSX · до 50 МБ</div>
+      </div>
+    </div>
+    <input type="file" id="fi-${id}" accept=".csv,.xlsx,.xls" onchange="handleFile(${id}, this)">
+
+    <div class="advanced-toggle" onclick="toggleAdvanced(${id})">
+      <span id="adv-arrow-${id}">›</span> Дополнительно
+    </div>
+    <div class="advanced-panel" id="adv-${id}">
+      <div class="adv-grid">
+        <div class="field-group">
+          <label>Начальная строка</label>
+          <input type="number" id="start-${id}" value="0" min="0" onfocus="this.select()">
+        </div>
+        <div class="field-group">
+          <label>Размер батча</label>
+          <input type="number" id="batch-${id}" value="100" min="1" max="10000">
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('jobsList').appendChild(div);
+}
+
+function removeJob(id) {
+  document.getElementById(`job-${id}`)?.remove();
+  delete uploadedFiles[id];
+}
+
+function toggleAdvanced(id) {
+  const panel = document.getElementById(`adv-${id}`);
+  const arrow = document.getElementById(`adv-arrow-${id}`);
+  panel.classList.toggle('open');
+  arrow.textContent = panel.classList.contains('open') ? '⌄' : '›';
+}
+
+function onDragOver(e, id) { e.preventDefault(); document.getElementById(`dz-${id}`).classList.add('dragover'); }
+function onDragLeave(e, id) { document.getElementById(`dz-${id}`).classList.remove('dragover'); }
+function onDrop(e, id) {
+  e.preventDefault();
+  document.getElementById(`dz-${id}`).classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) uploadFile(id, file);
+}
+function handleFile(id, input) { if (input.files[0]) uploadFile(id, input.files[0]); }
+
+async function uploadFile(id, file) {
+  const nameEl = document.getElementById(`dz-name-${id}`);
+  const subEl  = document.getElementById(`dz-sub-${id}`);
+  const dz     = document.getElementById(`dz-${id}`);
+
+  nameEl.textContent = '⏳ Загружаю...';
+  subEl.textContent  = '';
+
+  // Сохраняем файл локально — будем отправлять при запуске
+  uploadedFiles[id] = { file, original: file.name };
+  dz.classList.add('has-file');
+  nameEl.textContent = file.name;
+  subEl.textContent  = `${(file.size / 1024).toFixed(0)} КБ`;
+}
+
+function getJobData(id) {
+  if (!uploadedFiles[id]) { alert(`Задание ${id}: файл не выбран`); return null; }
+  return {
+    id,
+    file:       uploadedFiles[id].file,
+    original:   uploadedFiles[id].original,
+    start_row:  parseInt(document.getElementById(`start-${id}`).value)  || 0,
+    batch_size: parseInt(document.getElementById(`batch-${id}`).value)  || 800,
+    fixed_date: document.getElementById('globalDate').value.trim(),
+  };
+}
+
+async function startJob(job) {
+  const form = new FormData();
+  form.append('file',          job.file);
+  form.append('start_row',     job.start_row);
+  form.append('batch_size',    job.batch_size);
+  form.append('fixed_date',    job.fixed_date);
+  form.append('original_name', job.original);
+  form.append('job_num',       job.id);
+  form.append('run_num',       job.run_num);
+
+  const res  = await fetch('/manual/upload', { method: 'POST', body: form });
+  const data = await res.json();
+  if (data.error) { alert(`Ошибка: ${data.error}`); return null; }
+  return data.task_id;
+}
+
+async function launchOne(id) {
+  const job = getJobData(id);
+  if (!job) return;
+
+  jobRunCount[id] = (jobRunCount[id] || 0) + 1;
+  job.run_num = jobRunCount[id];
+
+  document.getElementById(`btn-run-${id}`).disabled = true;
+  document.getElementById('tasksSection').classList.add('visible');
+
+  const task_id = await startJob(job);
+  if (!task_id) { document.getElementById(`btn-run-${id}`).disabled = false; return; }
+
+  createTaskCard(task_id, job.original, id, job.run_num);
+  startPolling(task_id, id);
+}
+
+async function launchAll() {
+  const cards = document.querySelectorAll('.job-card');
+  if (!cards.length) { alert('Добавьте хотя бы одно задание'); return; }
+
+  const jobs = [];
+  for (const card of cards) {
+    const id  = parseInt(card.id.replace('job-', ''));
+    const job = getJobData(id);
+    if (!job) return;
+    jobs.push(job);
+  }
+
+  document.getElementById('btnLaunch').disabled = true;
+  document.getElementById('tasksSection').classList.add('visible');
+
+  for (const job of jobs) {
+    document.getElementById(`btn-run-${job.id}`).disabled = true;
+    jobRunCount[job.id] = (jobRunCount[job.id] || 0) + 1;
+    job.run_num = jobRunCount[job.id];
+    const task_id = await startJob(job);
+    if (task_id) {
+      createTaskCard(task_id, job.original, job.id, job.run_num);
+      startPolling(task_id, job.id);
+    } else {
+      document.getElementById(`btn-run-${job.id}`).disabled = false;
+    }
+  }
+
+  document.getElementById('btnLaunch').disabled = false;
+}
+
+function createTaskCard(taskId, name, jobId, runNum) {
+  const runLabel = runNum > 1 ? ` · Запуск ${runNum}` : '';
+  const div = document.createElement('div');
+  div.className = 'task-card';
+  div.id = `task-${taskId}`;
+  div.innerHTML = `
+    <div class="task-head">
+      <div class="task-status-dot running" id="dot-${taskId}"></div>
+      <div class="task-info">
+        <div class="task-name">Задание ${jobId}${runLabel} · ${name}</div>
+        <div class="task-meta" id="meta-${taskId}">Запускается...</div>
+      </div>
+      <div class="task-stats">
+        <span class="stat-ok"   id="ok-${taskId}">✓ 0</span>
+        <span class="stat-fail" id="fail-${taskId}">✗ 0</span>
+      </div>
+      <div class="task-btns" id="btns-${taskId}">
+        <button class="btn-stop" onclick="stopTask('${taskId}', ${jobId})">⏹ Стоп</button>
+        <button class="btn-close-task" onclick="closeTask('${taskId}')" title="Убрать">✕</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="pb-${taskId}"></div>
+    </div>
+    <div class="log-terminal" id="log-${taskId}">
+      <span class="empty-log">Ожидание...</span>
+    </div>
+  `;
+  document.getElementById('tasksList').prepend(div);
+}
+
+function startPolling(taskId, jobId) {
+  let lastLogCount = 0;
+
+  const poll = async () => {
+    try {
+      const res  = await fetch(`/manual/status/${taskId}`);
+      const data = await res.json();
+
+      const dot = document.getElementById(`dot-${taskId}`);
+      if (dot) dot.className = 'task-status-dot ' + ({
+        running: 'running', done: 'done', error: 'error', pending: 'running'
+      }[data.status] || 'cancelled');
+
+      const okEl   = document.getElementById(`ok-${taskId}`);
+      const failEl = document.getElementById(`fail-${taskId}`);
+      if (okEl)   okEl.textContent   = `✓ ${data.ok}`;
+      if (failEl) failEl.textContent = `✗ ${data.fail}`;
+
+      const meta = document.getElementById(`meta-${taskId}`);
+      if (meta) meta.textContent = `${data.progress} / ${data.total || '?'} строк`;
+
+      if (data.total > 0) {
+        const pb = document.getElementById(`pb-${taskId}`);
+        if (pb) pb.style.width = Math.round((data.progress / data.total) * 100) + '%';
+      }
+
+      // Логи
+      const logEl = document.getElementById(`log-${taskId}`);
+      if (logEl && data.logs && data.logs.length > lastLogCount) {
+        const newLogs = data.logs.slice(lastLogCount);
+        lastLogCount  = data.logs.length;
+        if (logEl.querySelector('.empty-log')) logEl.innerHTML = '';
+        newLogs.forEach(msg => {
+          const line = document.createElement('div');
+          line.className = 'log-line';
+          const level = msg.startsWith('✅') ? 'ok' : msg.startsWith('❌') ? 'error' : msg.startsWith('⛔') ? 'warn' : 'info';
+          const time  = new Date().toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+          line.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${level}">${msg}</span>`;
+          logEl.appendChild(line);
+        });
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      if (data.status === 'done' || data.status === 'error') {
+        clearTimeout(taskPollers[taskId]);
+
+        const runBtn = document.getElementById(`btn-run-${jobId}`);
+        if (runBtn) runBtn.disabled = false;
+
+        const btns = document.getElementById(`btns-${taskId}`);
+        if (btns) {
+          btns.innerHTML = '';
+          if (data.has_file) {
+            const a = document.createElement('a');
+            a.href = `/manual/download/${taskId}`;
+            a.className = 'btn-download';
+            a.textContent = '⬇ Результат';
+            btns.appendChild(a);
+          }
+          if (data.log_filename) {
+            const b = document.createElement('a');
+            b.href = `/manual/download_log/${encodeURIComponent(data.log_filename)}`;
+            b.className = 'btn-download';
+            b.textContent = '⬇ Лог';
+            b.style.marginLeft = '4px';
+            btns.appendChild(b);
+          }
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'btn-close-task';
+          closeBtn.title = 'Убрать';
+          closeBtn.textContent = '✕';
+          closeBtn.onclick = () => closeTask(taskId);
+          btns.appendChild(closeBtn);
+        }
+        return;
+      }
+
+      taskPollers[taskId] = setTimeout(poll, 800);
+    } catch (e) {
+      taskPollers[taskId] = setTimeout(poll, 2000);
+    }
+  };
+
+  poll();
+}
+
+async function stopTask(taskId, jobId) {
+  // Запоминаем позицию остановки
+  let stoppedAt = 0;
+  try {
+    const res  = await fetch(`/manual/status/${taskId}`);
+    const data = await res.json();
+    const startRow = parseInt(document.getElementById(`start-${jobId}`)?.value) || 0;
+    stoppedAt = startRow + (data.progress || 0);
+  } catch(e) {}
+
+  await fetch(`/manual/cancel/${taskId}`, { method: 'POST' });
+
+  const dot = document.getElementById(`dot-${taskId}`);
+  if (dot) dot.className = 'task-status-dot cancelled';
+
+  const meta = document.getElementById(`meta-${taskId}`);
+  if (meta) meta.textContent += ' · отменено';
+
+  const btns = document.getElementById(`btns-${taskId}`);
+  if (btns) btns.innerHTML = `<button class="btn-close-task" onclick="closeTask('${taskId}')" title="Убрать">✕</button>`;
+
+  // Подставляем строку остановки
+  const startInput = document.getElementById(`start-${jobId}`);
+  if (startInput) {
+    startInput.value = stoppedAt;
+    startInput.style.transition = 'background 0.3s';
+    startInput.style.background = 'rgba(245,158,66,0.15)';
+    setTimeout(() => startInput.style.background = '', 1500);
+
+    // Открываем "Дополнительно"
+    const panel = document.getElementById(`adv-${jobId}`);
+    const arrow = document.getElementById(`adv-arrow-${jobId}`);
+    if (panel && !panel.classList.contains('open')) {
+      panel.classList.add('open');
+      if (arrow) arrow.textContent = '⌄';
+    }
+  }
+
+  const runBtn = document.getElementById(`btn-run-${jobId}`);
+  if (runBtn) runBtn.disabled = false;
+
+  clearTimeout(taskPollers[taskId]);
+}
+
+function closeTask(taskId) {
+  clearTimeout(taskPollers[taskId]);
+  const card = document.getElementById(`task-${taskId}`);
+  if (card) {
+    card.style.transition = 'opacity 0.2s, transform 0.2s';
+    card.style.opacity    = '0';
+    card.style.transform  = 'translateY(-6px)';
+    setTimeout(() => {
+      card.remove();
+      if (!document.getElementById('tasksList').children.length) {
+        document.getElementById('tasksSection').classList.remove('visible');
+      }
+    }, 200);
+  }
+}
+
+function autoFormatDate(input) {
+  let digits = input.value.replace(/\D/g, '');
+
+  // Ограничиваем часы до 23
+  if (digits.length >= 9) {
+    let hh = parseInt(digits.slice(8, 10) || '0');
+    if (hh > 23) digits = digits.slice(0, 8) + '23' + digits.slice(10);
+  }
+  // Ограничиваем минуты до 59
+  if (digits.length >= 11) {
+    let mm = parseInt(digits.slice(10, 12) || '0');
+    if (mm > 59) digits = digits.slice(0, 10) + '59';
+  }
+
+  let out = '';
+  if (digits.length <= 2) {
+    out = digits;
+  } else if (digits.length <= 4) {
+    out = digits.slice(0,2) + '.' + digits.slice(2);
+  } else if (digits.length <= 8) {
+    out = digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + digits.slice(4);
+  } else if (digits.length <= 10) {
+    out = digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + digits.slice(4,8) + ' ' + digits.slice(8);
+  } else {
+    out = digits.slice(0,2) + '.' + digits.slice(2,4) + '.' + digits.slice(4,8) + ' ' + digits.slice(8,10) + ':' + digits.slice(10,12);
+  }
+
+  input.value = out;
+}
+
+// Дефолтная дата — конец года, 09:00
+(function setDefaultDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const d = '11.11.' + year + ' 00:00';
+  document.getElementById('globalDate').value = d;
+})();
+
+function duplicateJob(sourceId) {
+  addJob();
+  const newId = jobCount;
+
+  // Копируем файл если он был загружен
+  if (uploadedFiles[sourceId]) {
+    uploadedFiles[newId] = { ...uploadedFiles[sourceId] };
+    document.getElementById(`dz-${newId}`).classList.add('has-file');
+    document.getElementById(`dz-name-${newId}`).textContent = uploadedFiles[sourceId].original;
+    document.getElementById(`dz-sub-${newId}`).textContent  = `${(uploadedFiles[sourceId].file.size / 1024).toFixed(0)} КБ`;
+  }
+
+  // Копируем настройки
+  const srcStart = document.getElementById(`start-${sourceId}`)?.value;
+  const srcBatch = document.getElementById(`batch-${sourceId}`)?.value;
+  const srcDate  = document.getElementById(`date-${sourceId}`)?.value;
+  if (srcStart) document.getElementById(`start-${newId}`).value = srcStart;
+  if (srcBatch) document.getElementById(`batch-${newId}`).value = srcBatch;
+  if (srcDate)  document.getElementById(`date-${newId}`).value  = srcDate;
+}
+
+addJob();
+</script>
+</body>
+</html>
