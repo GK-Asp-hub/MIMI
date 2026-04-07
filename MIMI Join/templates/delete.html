@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}MIMI Parser — Удаление заявок{% endblock %}
+
+{% block head %}
+<style>
+    .delete-warning {
+        display: flex;
+        gap: 12px;
+        padding: 14px 18px;
+        background: var(--danger-dim);
+        border: 1px solid rgba(248, 113, 113, 0.3);
+        border-radius: var(--radius);
+        margin-bottom: 24px;
+        font-size: 13px;
+        color: var(--danger);
+    }
+
+    .delete-warning::before {
+        content: '⚠';
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .id-textarea {
+        width: 100%;
+        min-height: 180px;
+        padding: 14px 16px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.6;
+        resize: vertical;
+        outline: none;
+        transition: border-color 0.15s;
+    }
+
+    .id-textarea:focus {
+        border-color: var(--accent);
+    }
+
+    .id-counter {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .stats-row {
+        display: flex;
+        gap: 18px;
+        font-family: var(--mono);
+        font-size: 13px;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .stat-ok    { color: var(--ok); }
+    .stat-fail  { color: var(--danger); }
+    .stat-total { color: var(--muted); }
+
+    .results-list {
+        max-height: 400px;
+        overflow-y: auto;
+        background: #080a0f;
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        padding: 14px 18px;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .results-list::-webkit-scrollbar { width: 4px; }
+    .results-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .result-line {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .result-icon { flex-shrink: 0; }
+    .result-icon.ok   { color: var(--ok); }
+    .result-icon.fail { color: var(--danger); }
+
+    .result-id {
+        color: var(--text);
+        font-weight: 500;
+        min-width: 80px;
+    }
+
+    .result-msg {
+        color: var(--muted);
+    }
+
+    .result-msg.ok   { color: var(--ok); }
+    .result-msg.fail { color: var(--danger); }
+
+    .confirm-modal .modal {
+        max-width: 440px;
+    }
+
+    .confirm-text {
+        font-size: 14px;
+        color: var(--text-dim);
+        margin-bottom: 8px;
+        line-height: 1.6;
+    }
+
+    .confirm-text strong {
+        color: var(--danger);
+        font-weight: 600;
+    }
+
+    .confirm-btns {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .confirm-btns .btn { flex: 1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Удаление заявок</h1>
+    <div class="subtitle">Безвозвратное удаление заявок из ДОКС по ID</div>
+</div>
+
+<div class="delete-warning">
+    <div>
+        Удаление необратимо. Заявки исчезнут из ДОКС без возможности восстановления.
+        Операция требует авторизации в ДОКС.
+    </div>
+</div>
+
+<div class="card mb-md">
+    <div class="section-row">
+        <span class="section-label">ID заявок</span>
+        <span class="id-counter" id="idCounter">0 ID</span>
+    </div>
+
+    <textarea
+        id="idInput"
+        class="id-textarea"
+        placeholder="Введите ID заявок — по одному на строке или через запятую&#10;&#10;Например:&#10;673609&#10;673610&#10;673611"
+        oninput="updateCounter()"
+    ></textarea>
+
+    <div class="flex-row mt-md" style="justify-content: flex-end;">
+        <button class="btn btn-secondary" onclick="clearInput()">Очистить</button>
+        <button class="btn btn-danger" id="deleteBtn" onclick="showConfirm()">
+            🗑 Удалить заявки
+        </button>
+    </div>
+</div>
+
+<div id="resultsSection" style="display: none;">
+    <div class="task-card">
+        <div class="task-head">
+            <div class="task-dot done" id="resultDot"></div>
+            <div class="task-info">
+                <div class="task-name">Результаты удаления</div>
+                <div class="task-meta" id="resultMeta">—</div>
+            </div>
+            <div class="stats-row">
+                <span class="stat-item stat-ok">✓ <span id="statOk">0</span></span>
+                <span class="stat-item stat-fail">✗ <span id="statFail">0</span></span>
+                <span class="stat-item stat-total">из <span id="statTotal">0</span></span>
+            </div>
+        </div>
+        <div class="results-list" id="resultsList"></div>
+    </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay confirm-modal" id="confirmModal">
+    <div class="modal">
+        <h2>Подтверждение удаления</h2>
+        <div class="confirm-text">
+            Вы собираетесь <strong>безвозвратно удалить</strong>
+            <strong id="confirmCount">0</strong> заявок из ДОКС.
+        </div>
+        <div class="confirm-text">
+            Это действие невозможно отменить. Продолжить?
+        </div>
+        <div class="confirm-btns">
+            <button class="btn btn-secondary" onclick="closeConfirm()">Отмена</button>
+            <button class="btn btn-danger" onclick="confirmDelete()">Да, удалить</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function parseIds(text) {
+        if (!text) return [];
+        return text
+            .split(/[\s,;\n\r]+/)
+            .map(s => s.trim())
+            .filter(s => s && /^\d+$/.test(s));
+    }
+
+    function updateCounter() {
+        const ids = parseIds(document.getElementById('idInput').value);
+        document.getElementById('idCounter').textContent = `${ids.length} ID`;
+    }
+
+    function clearInput() {
+        document.getElementById('idInput').value = '';
+        updateCounter();
+        document.getElementById('resultsSection').style.display = 'none';
+    }
+
+    function showConfirm() {
+        const ids = parseIds(document.getElementById('idInput').value);
+        if (ids.length === 0) {
+            alert('Введите хотя бы один ID');
+            return;
+        }
+        document.getElementById('confirmCount').textContent = ids.length;
+        document.getElementById('confirmModal').classList.add('show');
+    }
+
+    function closeConfirm() {
+        document.getElementById('confirmModal').classList.remove('show');
+    }
+
+    async function confirmDelete() {
+        closeConfirm();
+
+        const ids = parseIds(document.getElementById('idInput').value);
+        if (ids.length === 0) return;
+
+        const btn = document.getElementById('deleteBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Удаление...';
+
+        // Показываем секцию результатов с placeholder
+        const section = document.getElementById('resultsSection');
+        section.style.display = 'block';
+        document.getElementById('resultDot').className = 'task-dot running';
+        document.getElementById('resultMeta').textContent = `Удаление ${ids.length} заявок...`;
+        document.getElementById('resultsList').innerHTML = '<div class="log-empty">Выполняется запрос...</div>';
+        document.getElementById('statOk').textContent = '0';
+        document.getElementById('statFail').textContent = '0';
+        document.getElementById('statTotal').textContent = ids.length;
+
+        try {
+            const res = await fetch('/api/delete/tickets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                document.getElementById('resultDot').className = 'task-dot error';
+                document.getElementById('resultMeta').textContent = data.error || 'Ошибка запроса';
+                document.getElementById('resultsList').innerHTML =
+                    `<div class="result-line"><span class="result-msg fail">${data.error || 'Ошибка'}</span></div>`;
+                return;
+            }
+
+            // Рендерим результаты
+            document.getElementById('statOk').textContent = data.deleted;
+            document.getElementById('statFail').textContent = data.failed;
+            document.getElementById('resultMeta').textContent =
+                `Удалено ${data.deleted} из ${data.total}`;
+            document.getElementById('resultDot').className =
+                data.failed === 0 ? 'task-dot done' : 'task-dot error';
+
+            const list = document.getElementById('resultsList');
+            list.innerHTML = '';
+            data.results.forEach(r => {
+                const line = document.createElement('div');
+                line.className = 'result-line';
+                line.innerHTML = `
+                    <span class="result-icon ${r.ok ? 'ok' : 'fail'}">${r.ok ? '✓' : '✗'}</span>
+                    <span class="result-id">#${r.id}</span>
+                    <span class="result-msg ${r.ok ? 'ok' : 'fail'}">${r.message}</span>
+                `;
+                list.appendChild(line);
+            });
+
+        } catch (e) {
+            document.getElementById('resultDot').className = 'task-dot error';
+            document.getElementById('resultMeta').textContent = 'Ошибка соединения';
+            document.getElementById('resultsList').innerHTML =
+                `<div class="result-line"><span class="result-msg fail">${e}</span></div>`;
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '🗑 Удалить заявки';
+        }
+    }
+
+    // Закрытие модалки по клику на фон
+    document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeConfirm();
+    });
+
+    updateCounter();
+</script>
+{% endblock %}

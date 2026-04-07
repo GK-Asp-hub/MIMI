@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <style>
+      body {
+        padding: 0px 25px;
+        width: 880px;
+        box-sizing: border-box;
+        margin: 0 auto;
+        font: 400 14px Open Sans,sans-serif;
+        color: #535353;
+        background-color: white;
+      }
+      table {
+        border-spacing: 0;
+      }
+      hr {
+        border-top: 2px solid black;
+        margin: 1em 0;
+      }
+      caption {
+        font-size: 20px;
+        width: 500px;
+        text-align: left;
+      }
+      tr td.main {
+        border: none;
+        border-top: 1px solid #cdcdcd;
+        text-align: left;
+        width: 480px;
+      }
+      th {
+        border: none;
+        border-top: 1px solid #cdcdcd;
+        text-align: left;
+        height: 35px;
+        font-style: normal;
+        color: #b1b1b1;
+        font-weight: normal;
+        width: 400px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+    </style>
+    <br>
+  </head>
+  <body>
+    <table style="padding-top: 9px; padding-bottom: 5px;">
+      <tr>
+          <td width="300px">Нарушение {{issue_number}}</td>
+          <td style="padding-left: 400px">
+            <img src="{{ img_path }}" width="20px" height="20px">
+          </td>
+          <td style="font-size: 21px;">ЦАФАП</td>
+          <td style="font-size: 10px; padding-left: 10px">
+              <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="d5b6b4b3b4a58aa6a0a5a5baa7a195b8baa6fba7a0">[email&#160;protected]</a>
+              +7 495 134-04-47
+          </td>
+      </tr>
+    </table>
+    <hr>
+    <table class="main">
+      <caption style="font-size: 27px; padding-bottom: 18px; padding-top: 7px">Нарушение {{issue_number}}</caption>
+      <tr>
+        <th>Организация, осуществляющая контроль</th>
+        <td class="main">{{control_org}}</td>
+      </tr>
+      <tr>
+        <th>ID объекта</th>
+        <td class="main">{{ obj_id }}</td>
+      </tr>
+      <tr>
+        <th>Объект наблюдения</th>
+        <td class="main">{{ obj_watch }}</td>
+      </tr>
+      <tr>
+        <th>Адрес нарушения</th>
+        <td class="main">{{ breach_adress }}</td>
+      </tr>
+      <tr>
+        <th>Заказчик</th>
+        <td class="main">ГБУ "Автомобильные дороги"</td>
+      </tr>
+      <tr>
+        <th>Исполнитель</th>
+        <td class="main">ГБУ "Автомобильные дороги"</td>
+      </tr>
+      <tr>
+        <th>Элемент объекта</th>
+        <td class="main">{{ obj_element }}</td>
+      </tr>
+      <tr>
+        <th>Наименование нарушения</th>
+        <td class="main">{{ breach_name }}</td>
+      </tr>
+      <tr>
+        <th>Источник данных</th>
+        <td class="main">{{ data_source }}</td>
+      </tr>
+      <tr>
+        <th>Критичность</th>
+        <td class="main">{{ urgentcy }}</td>
+      </tr>
+      <tr>
+        <th>Дата фиксации нарушения</th>
+        <td class="main">{{ breach_fixation_date }}</td>
+      </tr>
+      <tr>
+        <th>Дата нарушения</th>
+        <td class="main">{{ breach_date }}</td>
+      </tr>
+      <tr>
+        <th>Координаты нарушения</th>
+        <td class="main">{{ breach_coordinates }}</td>
+      </tr>
+      <tr>
+        <th>Статус</th>
+        <td class="main">{{ status }}</td>
+      </tr>
+      {% if regulatory_deadline_elimination != 0 %}
+        <tr>
+          <th>Регламентный срок устранения</th>
+          {% if (regulatory_deadline_elimination == 1) %}
+            <td class="main">{{ regulatory_deadline_elimination }} день</td>
+          {% elif regulatory_deadline_elimination in [2, 3] %}
+            <td class="main">{{ regulatory_deadline_elimination }} дня</td>
+          {% elif regulatory_deadline_elimination in [5, 14, 15, 30, 47] %}
+            <td class="main">{{ regulatory_deadline_elimination }} дней</td>
+          {% else %}
+            <td class="main">{{ regulatory_deadline_elimination }} дней</td>
+          {% endif %}
+        </tr>
+      {% endif %}
+      <tr>
+        <th>Контрольный срок устранения</th>
+        <td class="main">{{ control_deadline_elimination }}</td>
+      </tr>
+      <tr>
+        <th>Примененные меры</th>
+        <td class="main"></td>
+      </tr>
+      <tr>
+        <th>Ком

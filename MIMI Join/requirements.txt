@@ -1,0 +1,10 @@
+flask>=3.0
+requests
+beautifulsoup4
+pandas
+numpy
+openpyxl
+jinja2
+html2image
+lxml
+python-docx

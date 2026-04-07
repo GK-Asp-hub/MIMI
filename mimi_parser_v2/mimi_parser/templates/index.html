@@ -1,0 +1,2230 @@
+{% extends "base.html" %}
+
+{% block title %}MIMI Parser — Автозагрузчик{% endblock %}
+
+{% block head %}
+<style>
+            --bg-card: #12121a;
+            --bg-card-hover: #1a1a26;
+            --bg-input: #0e0e16;
+            --border: #1e1e2e;
+            --border-focus: #4f6df5;
+            --text: #e4e4ef;
+            --text-dim: #6b6b80;
+            --text-muted: #44445a;
+            --accent: #4f6df5;
+            --accent-glow: rgba(79, 109, 245, 0.15);
+            --green: #34d399;
+            --green-dim: rgba(52, 211, 153, 0.1);
+            --red: #f87171;
+            --red-dim: rgba(248, 113, 113, 0.1);
+            --orange: #fbbf24;
+            --orange-dim: rgba(251, 191, 36, 0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+
+            color: var(--text);
+        }
+
+        /* ── Background effect ── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(79, 109, 245, 0.04) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(52, 211, 153, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--text), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-dim);
+            font-size: 15px;
+            font-weight: 400;
+        }
+
+        /* ── Status bar ── */
+        .status-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .status-chip {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 18px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .status-chip:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-focus);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .status-dot.ok {
+            background: var(--green);
+            box-shadow: 0 0 8px rgba(52, 211, 153, 0.4);
+        }
+
+        .status-dot.error {
+            background: var(--red);
+            box-shadow: 0 0 8px rgba(248, 113, 113, 0.4);
+        }
+
+        .status-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+
+        .status-value {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* ── Panels / Cards ── */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .panel:hover {
+            border-color: rgba(79, 109, 245, 0.2);
+        }
+
+        .panel-header {
+            padding: 20px 24px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .panel-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-portal {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+
+        .badge-cafap {
+            background: var(--orange-dim);
+            color: var(--orange);
+        }
+
+        .panel-body {
+            padding: 0 24px 24px;
+        }
+
+        /* ── Auth modal ── */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            width: 420px;
+            max-width: 90vw;
+        }
+
+        .modal h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .modal p {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        /* ── Inputs ── */
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #3d5bd9;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(79, 109, 245, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            background: var(--bg-card-hover);
+            color: var(--text);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        /* ── Drop zone ── */
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .dropzone-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .dropzone-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .dropzone-hint {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .dropzone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-selected {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-top: 16px;
+        }
+
+        .file-selected.show { display: flex; }
+
+        .file-name {
+            flex: 1;
+            font-size: 13px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-type-tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .file-remove {
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+        .file-remove:hover { color: var(--red); }
+
+        /* ── Progress ── */
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.show { display: block; }
+
+        .progress-bar-track {
+            height: 6px;
+            background: var(--bg-input);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--green));
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .progress-bar-fill.error {
+            background: var(--red);
+        }
+
+        .progress-percent {
+            font-size: 13px;
+            color: var(--text-dim);
+            text-align: right;
+            margin-bottom: 12px;
+        }
+
+        .log-container {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            max-height: 320px;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .log-line {
+            color: var(--text-dim);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .log-line.success { color: var(--green); }
+        .log-line.error { color: var(--red); }
+        .log-line.info { color: var(--accent); }
+
+        /* ── Result card ── */
+        .result-card {
+            display: none;
+            padding: 24px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+
+        .result-card.show { display: block; }
+
+        .result-card.result-ok {
+            background: var(--green-dim);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+        }
+
+        .result-card.result-partial {
+            background: var(--orange-dim);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+        }
+
+        .result-card.result-error {
+            background: var(--red-dim);
+            border: 1px solid rgba(248, 113, 113, 0.2);
+        }
+
+        .result-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .result-ok .result-title { color: var(--green); }
+        .result-partial .result-title { color: var(--orange); }
+        .result-error .result-title { color: var(--red); }
+
+        .result-stats {
+            display: flex;
+            gap: 24px;
+            margin-top: 12px;
+        }
+
+        .result-stat {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .result-stat strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        /* ── Error table ── */
+        .error-table-section {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .error-table-section.show { display: block; }
+
+        .error-table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .error-table-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--orange);
+        }
+
+        .error-table-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        .btn-export {
+            background: var(--bg-input);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-export:hover {
+            background: var(--bg-card-hover);
+            color: var(--text);
+        }
+
+        .btn-retry {
+            background: var(--orange);
+            color: #000;
+        }
+
+        .btn-retry:hover {
+            background: #e5a820;
+            transform: translateY(-1px);
+        }
+
+        .btn-stop {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-stop:hover {
+            background: #e05555;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(248, 113, 113, 0.3);
+        }
+
+        .btn-stop:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .error-table-wrap {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+        }
+
+        .error-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .error-table th {
+            background: var(--bg-card-hover);
+            color: var(--text-dim);
+            font-weight: 600;
+            padding: 10px 12px;
+            text-align: left;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .error-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--border);
+            max-width: 200px;
+            vertical-align: top;
+        }
+
+        .error-table tr:hover {
+            background: rgba(79, 109, 245, 0.05);
+        }
+
+        .error-table .error-msg-cell {
+            color: var(--red);
+            font-size: 11px;
+            max-width: 300px;
+        }
+
+        .cell-input {
+            width: 100%;
+            min-width: 80px;
+            padding: 4px 6px;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--text);
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .cell-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent-glow);
+        }
+
+        .cell-input.changed {
+            border-color: var(--orange);
+            background: var(--orange-dim);
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Animations ── */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        /* ── Auto-download section ── */
+        .dl-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .dl-card {
+            padding: 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .dl-card:hover {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+
+        .dl-card.active {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+            box-shadow: 0 0 0 2px rgba(79, 109, 245, 0.2);
+        }
+
+        .dl-card-icon { font-size: 24px; margin-bottom: 6px; }
+        .dl-card-title { font-size: 13px; font-weight: 700; }
+        .dl-card-hint { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+        .dl-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .dl-option {
+            padding: 8px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-dim);
+        }
+
+        .dl-option:hover { border-color: var(--text-dim); color: var(--text); }
+        .dl-option.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+        .dl-custom-dates {
+            display: none;
+            gap: 12px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+
+        .dl-custom-dates.show { display: flex; }
+
+        .dl-custom-dates input[type="date"] {
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .dl-custom-dates input[type="date"]:focus {
+            border-color: var(--border-focus);
+        }
+
+        .dl-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .dl-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-dim);
+            cursor: pointer;
+        }
+
+        .dl-check input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .dl-separator {
+            width: 100%;
+            height: 1px;
+            background: var(--border);
+            margin: 20px 0;
+        }
+
+        .auto-settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .auto-settings select,
+        .auto-settings input[type="number"],
+        .auto-settings input[type="time"] {
+            padding: 8px 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+        }
+
+        .auto-settings select:focus,
+        .auto-settings input:focus {
+            border-color: var(--border-focus);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: var(--border);
+            border-radius: 24px;
+            transition: 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: var(--text-dim);
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background: var(--accent);
+        }
+
+        .toggle-switch input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+            background: #fff;
+        }
+
+        .dl-progress-section {
+            display: none;
+            margin-top: 16px;
+        }
+        .dl-progress-section.show { display: block; }
+
+        /* ── Cached files ── */
+        .cache-list { list-style: none; }
+
+        .cache-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+
+        .cache-item:hover {
+            border-color: var(--accent);
+            background: rgba(79, 109, 245, 0.04);
+        }
+
+        .cache-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .cache-name {
+            flex: 1;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cache-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .cache-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .cache-btn {
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cache-btn:hover { background: var(--bg-card-hover); color: var(--text); }
+
+        .cache-btn-upload {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .cache-btn-upload:hover {
+            background: var(--accent-glow);
+        }
+
+        .cache-btn-delete {
+            border-color: transparent;
+            color: var(--text-muted);
+        }
+
+        .cache-btn-delete:hover {
+            color: var(--red);
+        }
+
+        .cache-empty {
+            text-align: center;
+            padding: 24px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 640px) {
+            .status-bar { flex-direction: column; }
+            .container { padding: 24px 16px 48px; }
+            .header h1 { font-size: 24px; }
+            .modal { padding: 24px; }
+            .dl-grid { grid-template-columns: 1fr; }
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+        <!-- Навигация -->
+        <div style="display:flex;gap:12px;margin-bottom:24px;">
+            <a href="/" style="padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;background:var(--accent-glow);color:var(--accent);border:1px solid rgba(79,109,245,0.3);">MIMI Parser</a>
+            <a href="/manual" style="padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;background:var(--bg-card);color:var(--text-dim);border:1px solid var(--border);transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">Ручной загрузчик</a>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>MIMI Parser</h1>
+            <p>Загрузка заявок из Портала и ЦАФАПа</p>
+            <p style="margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted);">
+                Windows: <span id="osUser">—</span>
+            </p>
+        </div>
+
+        <!-- Status chips -->
+        <div class="status-bar">
+            <div class="status-chip" onclick="openModal('docs')">
+                <div class="status-dot" id="docs-status-dot"></div>
+                <div>
+                    <div class="status-label">ДОКС</div>
+                    <div class="status-value" id="docs-status-text">проверка...</div>
+                </div>
+            </div>
+            <div class="status-chip" onclick="openModal('cafap')">
+                <div class="status-dot" id="cafap-status-dot"></div>
+                <div>
+                    <div class="status-label">ЦАФАП</div>
+                    <div class="status-value" id="cafap-status-text">проверка...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auto-download panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">📥 Автозагрузка отчётов</div>
+            </div>
+            <div class="panel-body">
+                <!-- Источник -->
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Источник</div>
+                <div class="dl-grid">
+                    <div class="dl-card active" id="dlSrcPortal" onclick="selectDlSource('portal')">
+                        <div class="dl-card-icon">🏛</div>
+                        <div class="dl-card-title">Портал</div>
+                        <div class="dl-card-hint">ОИВ Сообщения</div>
+                    </div>
+                    <div class="dl-card" id="dlSrcCafap" onclick="selectDlSource('cafap')">
+                        <div class="dl-card-icon">📹</div>
+                        <div class="dl-card-title">ЦАФАП</div>
+                        <div class="dl-card-hint">Нарушения за...</div>
+                    </div>
+                </div>
+
+                <!-- Период -->
+                <div style="font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Период</div>
+                <div class="dl-options">
+                    <div class="dl-option active" data-period="today" onclick="selectDlPeriod('today', this)">Сегодня</div>
+                    <div class="dl-option" data-period="yesterday" onclick="selectDlPeriod('yesterday', this)">Вчера</div>
+                    <div class="dl-option" data-period="week" onclick="selectDlPeriod('week', this)">Неделя</div>
+                    <div class="dl-option" data-period="custom" onclick="selectDlPeriod('custom', this)">Свой период</div>
+                </div>
+
+                <div class="dl-custom-dates" id="dlCustomDates">
+                    <span style="font-size: 12px; color: var(--text-dim);">с</span>
+                    <input type="date" id="dlDateFrom">
+                    <span style="font-size: 12px; color: var(--text-dim);">по</span>
+                    <input type="date" id="dlDateTo">
+                </div>
+
+                <!-- Действия -->
+                <div class="dl-actions">
+                    <label class="dl-check">
+                        <input type="checkbox" id="dlAutoUpload">
+                        Сразу загрузить в ДОКС
+                    </label>
+                    <div style="flex:1"></div>
+                    <button class="btn btn-primary" id="dlStartBtn" onclick="startDownload()">
+                        📥 Скачать
+                    </button>
+                </div>
+
+                <!-- Разделитель -->
+                <div class="dl-separator"></div>
+
+                <!-- Автозагрузка по таймеру -->
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="autoEnabled" onchange="toggleAuto()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span style="font-size: 14px; font-weight: 600;">Автозагрузка</span>
+                    <span style="font-size: 12px; color: var(--text-dim);" id="autoStatusText">выключена</span>
+                </div>
+
+                <div class="auto-settings" id="autoSettings" style="display: none;">
+                    <select id="autoMode" onchange="updateAutoUI()">
+                        <option value="interval">Каждые N минут</option>
+                        <option value="schedule">По расписанию</option>
+                    </select>
+                    <input type="number" id="autoInterval" value="60" min="5" max="1440" style="width: 80px;" placeholder="мин">
+                    <input type="time" id="autoTime" value="09:00" style="display: none;">
+                    <label class="dl-check">
+                        <input type="checkbox" id="autoUploadCheck">
+                        + загрузка в ДОКС
+                    </label>
+                    <button class="btn btn-sm btn-ghost" onclick="saveAutoSettings()">💾 Сохранить</button>
+                </div>
+
+                <!-- Прогресс скачивания -->
+                <div class="dl-progress-section" id="dlProgressSection">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-size: 13px; font-weight: 600;">Прогресс загрузки</span>
+                        <button class="btn btn-sm btn-stop" id="dlStopBtn" onclick="stopDownload()" style="display:none;">⏹ Стоп</button>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="dlProgressFill"></div>
+                    </div>
+                    <div class="log-container" id="dlLogContainer" style="max-height: 200px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cached files panel -->
+        <div class="panel" id="cachePanel" style="display: none;">
+            <div class="panel-header">
+                <div class="panel-title">📁 Скачанные файлы</div>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-sm btn-ghost" onclick="refreshCache()" style="font-size: 11px;">↻ Обновить</button>
+                    <button class="btn btn-sm btn-primary" id="uploadAllBtn" onclick="uploadAllCached()" style="font-size: 11px;">📤 В ДОКС все файлы</button>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div id="cacheList"></div>
+            </div>
+        </div>
+
+        <!-- Upload panel (сворачиваемая) -->
+        <div class="panel">
+            <div class="panel-header" style="cursor: pointer;" onclick="document.getElementById('uploadBody').style.display = document.getElementById('uploadBody').style.display === 'none' ? '' : 'none'; this.querySelector('.toggle-arrow').textContent = document.getElementById('uploadBody').style.display === 'none' ? '▸' : '▾';">
+                <div class="panel-title"><span class="toggle-arrow" style="margin-right: 6px;">▸</span>Ручная загрузка файла</div>
+            </div>
+            <div class="panel-body" id="uploadBody" style="display: none;">
+                <div class="dropzone" id="dropzone">
+                    <div class="dropzone-icon">📄</div>
+                    <div class="dropzone-text">Перетащите файл сюда</div>
+                    <div class="dropzone-hint">или нажмите для выбора · .xlsx · ОИВ... / Нарушения за...</div>
+                    <input type="file" id="fileInput" accept=".xlsx">
+                </div>
+
+                <div class="file-selected" id="fileSelected">
+                    <span class="file-type-tag" id="fileTypeTag"></span>
+                    <span class="file-name" id="fileName"></span>
+                    <span class="file-remove" onclick="clearFile()">✕</span>
+                </div>
+
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn btn-primary" id="startBtn" disabled onclick="startUpload()">
+                        Начать загрузку
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress panel -->
+        <div class="panel progress-section" id="progressSection">
+            <div class="panel-header">
+                <div class="panel-title">Прогресс</div>
+                <div class="progress-controls">
+                    <button class="btn btn-sm btn-stop" id="stopBtn" onclick="stopProcessing()" style="display: none;">
+                        ⏹ Остановить
+                    </button>
+                    <div class="progress-percent" id="progressPercent">0%</div>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div style="display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+                    <label class="dl-check"><input type="checkbox" id="logShowTime" checked> Время</label>
+                    <label class="dl-check"><input type="checkbox" id="logShowStats" checked> Статистика</label>
+                    <div style="flex:1"></div>
+                    <button class="btn btn-sm btn-export" onclick="exportLogs()">📋 Выгрузить логи</button>
+                </div>
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="progressFill"></div>
+                </div>
+                <div class="log-container" id="logContainer"></div>
+
+                <div class="result-card" id="resultCard">
+                    <div class="result-title" id="resultTitle"></div>
+                    <div class="result-stats" id="resultStats"></div>
+                </div>
+
+                <div class="error-table-section" id="errorTableSection">
+                    <div class="error-table-header">
+                        <div class="error-table-title" id="errorTableTitle">Заявки с ошибками</div>
+                        <div class="error-table-actions">
+                            <button class="btn btn-sm btn-export" onclick="exportErrors()">⬇ Выгрузить .xlsx</button>
+                            <button class="btn btn-sm btn-retry" id="retryBtn" onclick="retryErrors()">↻ Переотправить</button>
+                        </div>
+                    </div>
+                    <div class="error-table-wrap" style="max-height: 400px; overflow: auto;">
+                        <table class="error-table" id="errorTable">
+                            <thead id="errorTableHead"></thead>
+                            <tbody id="errorTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ручной загрузчик -->
+        <div class="panel">
+            <div class="panel-header" style="cursor:pointer;" onclick="document.getElementById('manualBody').style.display = document.getElementById('manualBody').style.display === 'none' ? '' : 'none'; this.querySelector('.toggle-arrow').textContent = document.getElementById('manualBody').style.display === 'none' ? '▸' : '▾';">
+                <div class="panel-title"><span class="toggle-arrow" style="margin-right:6px;">▸</span>🔧 Ручной загрузчик заявок</div>
+            </div>
+            <div class="panel-body" id="manualBody" style="display:none;">
+                <p style="font-size:12px;color:var(--text-dim);margin-bottom:16px;">
+                    Загрузка заявок из Excel/CSV с колонками: Адрес, Округ, Район, Проблема, Приоритет, Исполнитель и др.
+                </p>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                    <div class="input-group" style="flex:1;min-width:200px;">
+                        <label>Файл (.xlsx, .csv)</label>
+                        <input class="input-field" type="file" id="manualFile" accept=".xlsx,.xls,.csv">
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                    <div class="input-group" style="width:120px;">
+                        <label>Начальная строка</label>
+                        <input class="input-field" type="number" id="manualStartRow" value="0" min="0">
+                    </div>
+                    <div class="input-group" style="width:120px;">
+                        <label>Кол-во строк</label>
+                        <input class="input-field" type="number" id="manualBatchSize" value="100" min="1">
+                    </div>
+                    <div class="input-group" style="flex:1;min-width:180px;">
+                        <label>Фикс. срок (необяз.)</label>
+                        <input class="input-field" type="text" id="manualFixedDate" placeholder="ДД.ММ.ГГГГ ЧЧ:ММ">
+                    </div>
+                </div>
+                <div style="display:flex;gap:12px;align-items:flex-end;">
+                    <button class="btn btn-primary" onclick="startManualUpload()">🚀 Запустить</button>
+                    <button class="btn btn-sm btn-stop" id="manualCancelBtn" onclick="cancelManual()" style="display:none;">⛔ Отмена</button>
+                </div>
+
+                <!-- Прогресс ручного загрузчика -->
+                <div id="manualProgress" style="display:none;margin-top:16px;">
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="manualProgressFill"></div>
+                    </div>
+                    <div class="log-container" id="manualLogContainer" style="max-height:300px;margin-top:8px;"></div>
+                    <div style="display:flex;gap:8px;margin-top:8px;">
+                        <button class="btn btn-sm btn-export" id="manualDownloadResult" onclick="downloadManualResult()" style="display:none;">📥 Скачать результат</button>
+                        <button class="btn btn-sm btn-export" id="manualDownloadLog" onclick="downloadManualLog()" style="display:none;">📋 Скачать лог</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth modal -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal fade-in" onclick="event.stopPropagation()">
+            <h2 id="modalTitle"></h2>
+            <p id="modalDesc"></p>
+            <div class="input-group">
+                <label>Логин</label>
+                <input class="input-field" id="modalLogin" type="text" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>Пароль</label>
+                <input class="input-field" id="modalPassword" type="password">
+            </div>
+            <div id="modalError" style="color: var(--red); font-size: 13px; margin-top: 8px; display: none;"></div>
+            <div class="btn-row">
+                <button class="btn btn-ghost" onclick="document.getElementById('modalOverlay').classList.remove('active')">Отмена</button>
+                <button class="btn btn-primary" id="modalSubmit" onclick="submitAuth()">Войти</button>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+        let currentAuthType = null;
+        let selectedFile = null;
+
+        // ── Auth ──
+
+        async function checkAuthStatus() {
+            try {
+                const res = await fetch('/api/auth/status');
+                const data = await res.json();
+
+                // Показываем Windows-пользователя
+                if (data.os_user) {
+                    document.getElementById('osUser').textContent = data.os_user;
+                }
+
+                const docsDot = document.getElementById('docs-status-dot');
+                const docsText = document.getElementById('docs-status-text');
+                if (data.docs.authenticated) {
+                    docsDot.className = 'status-dot ok';
+                    docsText.textContent = data.docs.login || 'авторизован';
+                } else {
+                    docsDot.className = 'status-dot error';
+                    docsText.textContent = 'не авторизован';
+                }
+
+                const cafapDot = document.getElementById('cafap-status-dot');
+                const cafapText = document.getElementById('cafap-status-text');
+                if (data.cafap.authenticated) {
+                    cafapDot.className = 'status-dot ok';
+                    cafapText.textContent = data.cafap.login || 'настроен';
+                } else {
+                    cafapDot.className = 'status-dot error';
+                    cafapText.textContent = 'не настроен';
+                }
+            } catch {
+                // Сервер недоступен
+            }
+        }
+
+        function openModal(type) {
+            currentAuthType = type;
+            const overlay = document.getElementById('modalOverlay');
+            const title = document.getElementById('modalTitle');
+            const desc = document.getElementById('modalDesc');
+
+            if (type === 'docs') {
+                title.textContent = 'Авторизация ДОКС';
+                desc.textContent = 'Введите логин и пароль от ДОКС (esmc.info)';
+            } else {
+                title.textContent = 'Настройка ЦАФАП';
+                desc.textContent = 'Введите логин и пароль от ЦАФАП (cafap.mos.ru)';
+            }
+
+            document.getElementById('modalLogin').value = '';
+            document.getElementById('modalPassword').value = '';
+            document.getElementById('modalError').style.display = 'none';
+            overlay.classList.add('active');
+            setTimeout(() => document.getElementById('modalLogin').focus(), 100);
+        }
+
+        function closeModal(e) {
+            if (e.target === e.currentTarget) {
+                document.getElementById('modalOverlay').classList.remove('active');
+            }
+        }
+
+        async function submitAuth() {
+            const login = document.getElementById('modalLogin').value.trim();
+            const password = document.getElementById('modalPassword').value;
+            const errorEl = document.getElementById('modalError');
+            const btn = document.getElementById('modalSubmit');
+
+            if (!login || !password) {
+                errorEl.textContent = 'Заполните оба поля';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Проверка...';
+
+            try {
+                const endpoint = currentAuthType === 'docs' ? '/api/auth/docs' : '/api/auth/cafap';
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ login, password })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('modalOverlay').classList.remove('active');
+                    checkAuthStatus();
+                } else {
+                    errorEl.textContent = data.error || 'Ошибка';
+                    errorEl.style.display = 'block';
+                }
+            } catch (err) {
+                errorEl.textContent = 'Ошибка соединения с сервером';
+                errorEl.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Войти';
+            }
+        }
+
+        // Enter для отправки в модалке
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && document.getElementById('modalOverlay').classList.contains('active')) {
+                submitAuth();
+            }
+        });
+
+        // ── File handling ──
+
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) {
+                handleFile(fileInput.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.name.endsWith('.xlsx')) {
+                alert('Файл должен быть в формате .xlsx');
+                return;
+            }
+
+            selectedFile = file;
+            const sel = document.getElementById('fileSelected');
+            const tag = document.getElementById('fileTypeTag');
+            const name = document.getElementById('fileName');
+
+            name.textContent = file.name;
+
+            if (file.name.startsWith('ОИВ')) {
+                tag.textContent = 'ПОРТАЛ';
+                tag.style.background = 'var(--accent-glow)';
+                tag.style.color = 'var(--accent)';
+            } else if (file.name.startsWith('Нарушения')) {
+                tag.textContent = 'ЦАФАП';
+                tag.style.background = 'var(--orange-dim)';
+                tag.style.color = 'var(--orange)';
+            } else {
+                tag.textContent = '?';
+                tag.style.background = 'var(--red-dim)';
+                tag.style.color = 'var(--red)';
+            }
+
+            sel.classList.add('show');
+            dropzone.style.display = 'none';
+            document.getElementById('startBtn').disabled = false;
+        }
+
+        function clearFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            document.getElementById('fileSelected').classList.remove('show');
+            dropzone.style.display = '';
+            document.getElementById('startBtn').disabled = true;
+        }
+
+        // ── Upload & progress ──
+
+        let uploadStartTime = null;
+        let ticketTimes = [];
+
+        function resetProgressUI() {
+            document.getElementById('resultCard').className = 'result-card';
+            document.getElementById('resultStats').innerHTML = '';
+            document.getElementById('errorTableSection').classList.remove('show');
+            document.getElementById('logContainer').innerHTML = '';
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressFill').classList.remove('error');
+            document.getElementById('progressPercent').textContent = '0%';
+            uploadStartTime = Date.now();
+            ticketTimes = [];
+        }
+
+        async function startUpload() {
+            if (!selectedFile) return;
+
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Загрузка...';
+
+            resetProgressUI();
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка загрузки');
+                    btn.disabled = false;
+                    btn.textContent = 'Начать загрузку';
+                    return;
+                }
+
+                const section = document.getElementById('progressSection');
+                section.classList.add('show');
+                section.scrollIntoView({ behavior: 'smooth' });
+
+                document.getElementById('stopBtn').style.display = '';
+
+                currentSessionId = data.session_id;
+                listenProgress(data.session_id);
+
+            } catch (err) {
+                alert('Ошибка соединения с сервером');
+                btn.disabled = false;
+                btn.textContent = 'Начать загрузку';
+            }
+        }
+
+        function listenProgress(sessionId) {
+            const logContainer = document.getElementById('logContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressPercent = document.getElementById('progressPercent');
+
+            logContainer.innerHTML = '';
+            let lastTicketTime = Date.now();
+
+            const es = new EventSource(`/api/progress/${sessionId}`);
+
+            es.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.status === 'ping') return;
+
+                // Обновляем прогресс-бар
+                if (data.percent >= 0) {
+                    progressFill.style.width = data.percent + '%';
+                    progressPercent.textContent = data.percent + '%';
+                }
+
+                // Добавляем лог
+                if (data.message) {
+                    const now = Date.now();
+                    const showTime = document.getElementById('logShowTime').checked;
+
+                    // Замеряем время на заявку
+                    if (data.message.startsWith('✓') || data.message.startsWith('✗')) {
+                        const elapsed = ((now - lastTicketTime) / 1000).toFixed(1);
+                        ticketTimes.push(parseFloat(elapsed));
+                        lastTicketTime = now;
+                    }
+
+                    const line = document.createElement('div');
+                    line.className = 'log-line';
+
+                    if (data.message.startsWith('✓')) line.classList.add('success');
+                    else if (data.message.startsWith('✗') || data.status === 'error') line.classList.add('error');
+                    else line.classList.add('info');
+
+                    const timeStr = showTime ? `[${new Date().toLocaleTimeString('ru-RU')}] ` : '';
+                    line.textContent = timeStr + data.message;
+                    logContainer.appendChild(line);
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                }
+
+                // Завершение
+                if (data.status === 'done' || data.status === 'error') {
+                    es.close();
+
+                    document.getElementById('stopBtn').style.display = 'none';
+
+                    const btn = document.getElementById('startBtn');
+                    btn.textContent = 'Начать загрузку';
+                    btn.disabled = false;
+
+                    // Статистика
+                    const showStats = document.getElementById('logShowStats').checked;
+                    if (showStats && ticketTimes.length > 0) {
+                        const totalSec = ((Date.now() - uploadStartTime) / 1000).toFixed(0);
+                        const avg = (ticketTimes.reduce((a,b) => a+b, 0) / ticketTimes.length).toFixed(1);
+                        const min = Math.min(...ticketTimes).toFixed(1);
+                        const max = Math.max(...ticketTimes).toFixed(1);
+
+                        const statsLine = document.createElement('div');
+                        statsLine.className = 'log-line info';
+                        statsLine.textContent = `── Статистика: ${ticketTimes.length} заявок за ${totalSec} сек | среднее: ${avg}с | мин: ${min}с | макс: ${max}с`;
+                        logContainer.appendChild(statsLine);
+                    }
+
+                    // Обновляем кеш
+                    refreshCache();
+
+                    if (data.status === 'error') {
+                        progressFill.classList.add('error');
+                        showResult('error', 'Произошла ошибка', data.message);
+                    } else if (data.data) {
+                        showResult(
+                            data.data.errors && data.data.errors.length > 0 ? 'partial' : 'ok',
+                            data.data.all_exist
+                                ? 'Все заявки уже созданы'
+                                : `Создано ${data.data.created} из ${data.data.total} заявок`,
+                            data.data
+                        );
+                    }
+                }
+            };
+
+            es.onerror = () => {
+                es.close();
+                document.getElementById('stopBtn').style.display = 'none';
+                const btn = document.getElementById('startBtn');
+                btn.textContent = 'Начать загрузку';
+                btn.disabled = false;
+            };
+        }
+
+        let currentSessionId = null;
+        let currentErrorData = null;
+
+        function showResult(type, title, data) {
+            const card = document.getElementById('resultCard');
+            const titleEl = document.getElementById('resultTitle');
+            const statsEl = document.getElementById('resultStats');
+
+            card.className = `result-card show result-${type}`;
+            titleEl.textContent = title;
+
+            if (typeof data === 'object' && data !== null) {
+                let html = '';
+                if (data.created !== undefined) html += `<div class="result-stat">Создано: <strong>${data.created}</strong></div>`;
+                if (data.duplicates !== undefined) html += `<div class="result-stat">Дубликаты: <strong>${data.duplicates}</strong></div>`;
+                if (data.errors && data.errors.length > 0) html += `<div class="result-stat">Ошибки: <strong>${data.errors.length}</strong></div>`;
+                statsEl.innerHTML = html;
+
+                // Показать таблицу ошибок
+                if (data.errors && data.errors.length > 0) {
+                    currentErrorData = data.errors;
+                    renderErrorTable(data.errors);
+                }
+            } else {
+                statsEl.innerHTML = '';
+            }
+        }
+
+        function renderErrorTable(errors) {
+            const section = document.getElementById('errorTableSection');
+            const thead = document.getElementById('errorTableHead');
+            const tbody = document.getElementById('errorTableBody');
+            const title = document.getElementById('errorTableTitle');
+
+            if (!errors || errors.length === 0) {
+                section.classList.remove('show');
+                return;
+            }
+
+            title.textContent = `Заявки с ошибками (${errors.length})`;
+
+            // Определяем колонки
+            const columns = errors[0].columns || Object.keys(errors[0].row_data || {});
+
+            // Заголовок
+            let headHtml = '<tr><th>#</th><th>Ошибка</th>';
+            columns.forEach(col => {
+                headHtml += `<th>${col}</th>`;
+            });
+            headHtml += '</tr>';
+            thead.innerHTML = headHtml;
+
+            // Строки
+            let bodyHtml = '';
+            errors.forEach((err, idx) => {
+                bodyHtml += `<tr>`;
+                bodyHtml += `<td style="color: var(--text-muted)">${idx + 1}</td>`;
+                bodyHtml += `<td class="error-msg-cell" title="${err.error}">${err.error.substring(0, 80)}${err.error.length > 80 ? '...' : ''}</td>`;
+                columns.forEach(col => {
+                    const val = (err.row_data && err.row_data[col]) || '';
+                    bodyHtml += `<td><input class="cell-input" data-row="${idx}" data-col="${col}" value="${val.toString().replace(/"/g, '&quot;')}" oninput="markChanged(this)"></td>`;
+                });
+                bodyHtml += `</tr>`;
+            });
+            tbody.innerHTML = bodyHtml;
+
+            section.classList.add('show');
+            section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function markChanged(input) {
+            input.classList.add('changed');
+        }
+
+        function exportErrors() {
+            if (!currentSessionId) return;
+            window.open(`/api/errors/${encodeURIComponent(currentSessionId)}/export`, '_blank');
+        }
+
+        async function retryErrors() {
+            if (!currentSessionId || !currentErrorData) return;
+
+            // Собираем отредактированные данные
+            const rows = [];
+            currentErrorData.forEach((err, idx) => {
+                const rowData = { ...err.row_data };
+                // Подтягиваем значения из инпутов
+                const inputs = document.querySelectorAll(`input[data-row="${idx}"]`);
+                inputs.forEach(input => {
+                    rowData[input.dataset.col] = input.value;
+                });
+                rows.push(rowData);
+            });
+
+            const retryBtn = document.getElementById('retryBtn');
+            retryBtn.disabled = true;
+            retryBtn.innerHTML = '<span class="spinner"></span> Отправка...';
+
+            try {
+                const res = await fetch(`/api/errors/${encodeURIComponent(currentSessionId)}/retry`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка');
+                    retryBtn.disabled = false;
+                    retryBtn.textContent = '↻ Переотправить';
+                    return;
+                }
+
+                // Очищаем старый лог и результат
+                document.getElementById('logContainer').innerHTML = '';
+                document.getElementById('resultCard').className = 'result-card';
+                document.getElementById('errorTableSection').classList.remove('show');
+                document.getElementById('progressFill').style.width = '0%';
+                document.getElementById('progressFill').classList.remove('error');
+                document.getElementById('progressPercent').textContent = '0%';
+
+                // Слушаем новый прогресс
+                listenProgress(data.session_id);
+
+            } catch (err) {
+                alert('Ошибка соединения');
+            } finally {
+                retryBtn.disabled = false;
+                retryBtn.textContent = '↻ Переотправить';
+            }
+        }
+
+        async function stopProcessing() {
+            if (!currentSessionId) return;
+
+            const stopBtn = document.getElementById('stopBtn');
+            stopBtn.disabled = true;
+            stopBtn.innerHTML = '<span class="spinner"></span> Остановка...';
+
+            try {
+                await fetch(`/api/progress/stop/${encodeURIComponent(currentSessionId)}`, {
+                    method: 'POST'
+                });
+            } catch (err) {
+                console.error('Ошибка остановки:', err);
+            }
+            // Кнопка скроется сама когда придёт событие done/error из SSE
+        }
+
+        // ── Auto-download ──
+
+        let dlSource = 'portal';
+        let dlPeriod = 'today';
+        let dlSessionId = null;
+
+        function selectDlSource(src) {
+            dlSource = src;
+            document.getElementById('dlSrcPortal').classList.toggle('active', src === 'portal');
+            document.getElementById('dlSrcCafap').classList.toggle('active', src === 'cafap');
+        }
+
+        function selectDlPeriod(period, el) {
+            dlPeriod = period;
+            document.querySelectorAll('.dl-option').forEach(o => o.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('dlCustomDates').classList.toggle('show', period === 'custom');
+        }
+
+        function formatDateForApi(dateInput) {
+            // input type=date gives YYYY-MM-DD, we need DD.MM.YYYY
+            const parts = dateInput.split('-');
+            if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+            return dateInput;
+        }
+
+        async function startDownload() {
+            const btn = document.getElementById('dlStartBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Скачивание...';
+
+            const autoUpload = document.getElementById('dlAutoUpload').checked;
+
+            const body = {
+                source: dlSource,
+                period: dlPeriod,
+                auto_upload: autoUpload,
+            };
+
+            if (dlPeriod === 'custom') {
+                const from = document.getElementById('dlDateFrom').value;
+                const to = document.getElementById('dlDateTo').value;
+                if (!from || !to) {
+                    alert('Выберите даты');
+                    btn.disabled = false;
+                    btn.textContent = '📥 Скачать';
+                    return;
+                }
+                body.date_from = formatDateForApi(from);
+                body.date_to = formatDateForApi(to);
+            }
+
+            try {
+                const res = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка');
+                    btn.disabled = false;
+                    btn.textContent = '📥 Скачать';
+                    return;
+                }
+
+                dlSessionId = data.session_id;
+
+                // Show progress
+                const section = document.getElementById('dlProgressSection');
+                section.classList.add('show');
+                document.getElementById('dlStopBtn').style.display = '';
+                document.getElementById('dlLogContainer').innerHTML = '';
+                document.getElementById('dlProgressFill').style.width = '0%';
+
+                listenDlProgress(data.session_id);
+
+            } catch (err) {
+                alert('Ошибка соединения');
+                btn.disabled = false;
+                btn.textContent = '📥 Скачать';
+            }
+        }
+
+        function listenDlProgress(sessionId) {
+            const log = document.getElementById('dlLogContainer');
+            const fill = document.getElementById('dlProgressFill');
+
+            const es = new EventSource(`/api/progress/${sessionId}`);
+
+            es.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.status === 'ping') return;
+
+                if (data.percent >= 0) {
+                    fill.style.width = data.percent + '%';
+                }
+
+                if (data.message) {
+                    const line = document.createElement('div');
+                    line.className = 'log-line';
+                    if (data.message.startsWith('✓')) line.classList.add('success');
+                    else if (data.message.startsWith('✗')) line.classList.add('error');
+                    else line.classList.add('info');
+                    line.textContent = data.message;
+                    log.appendChild(line);
+                    log.scrollTop = log.scrollHeight;
+                }
+
+                if (data.status === 'done' || data.status === 'error') {
+                    es.close();
+                    document.getElementById('dlStopBtn').style.display = 'none';
+                    const btn = document.getElementById('dlStartBtn');
+                    btn.disabled = false;
+                    btn.textContent = '📥 Скачать';
+
+                    // Обновляем кеш
+                    refreshCache();
+
+                    if (data.status === 'done' && data.data) {
+                        const line = document.createElement('div');
+                        line.className = 'log-line success';
+                        line.textContent = `── Готово! Скачано: ${data.data.downloaded} файл(ов)`;
+                        log.appendChild(line);
+                    }
+                }
+            };
+
+            es.onerror = () => {
+                es.close();
+                document.getElementById('dlStopBtn').style.display = 'none';
+                const btn = document.getElementById('dlStartBtn');
+                btn.disabled = false;
+                btn.textContent = '📥 Скачать';
+            };
+        }
+
+        async function stopDownload() {
+            if (!dlSessionId) return;
+            document.getElementById('dlStopBtn').disabled = true;
+            try {
+                await fetch(`/api/progress/stop/${encodeURIComponent(dlSessionId)}`, { method: 'POST' });
+            } catch {}
+        }
+
+        // Auto-download settings
+        function toggleAuto() {
+            const enabled = document.getElementById('autoEnabled').checked;
+            document.getElementById('autoSettings').style.display = enabled ? 'flex' : 'none';
+            document.getElementById('autoStatusText').textContent = enabled ? 'настройка...' : 'выключена';
+            if (!enabled) saveAutoSettings();
+        }
+
+        function updateAutoUI() {
+            const mode = document.getElementById('autoMode').value;
+            document.getElementById('autoInterval').style.display = mode === 'interval' ? '' : 'none';
+            document.getElementById('autoTime').style.display = mode === 'schedule' ? '' : 'none';
+        }
+
+        async function saveAutoSettings() {
+            const enabled = document.getElementById('autoEnabled').checked;
+            const mode = document.getElementById('autoMode').value;
+            const interval = parseInt(document.getElementById('autoInterval').value) || 60;
+            const schedTime = document.getElementById('autoTime').value;
+            const autoUpload = document.getElementById('autoUploadCheck').checked;
+
+            try {
+                const res = await fetch('/api/auto-download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        enabled,
+                        mode,
+                        interval_minutes: interval,
+                        schedule_time: schedTime,
+                        auto_upload: autoUpload,
+                    })
+                });
+                const data = await res.json();
+
+                // Показываем результат в логах
+                const section = document.getElementById('progressSection');
+                section.classList.add('show');
+                const line = document.createElement('div');
+                line.className = 'log-line info';
+                line.textContent = `[${new Date().toLocaleTimeString('ru-RU')}] ⚙ ${data.message}`;
+                document.getElementById('logContainer').appendChild(line);
+
+                if (enabled) {
+                    const desc = mode === 'interval'
+                        ? `каждые ${interval} мин`
+                        : `в ${schedTime}`;
+                    document.getElementById('autoStatusText').textContent = desc;
+                    startAutoPolling();
+                } else {
+                    document.getElementById('autoStatusText').textContent = 'выключена';
+                }
+            } catch {
+                alert('Ошибка сохранения');
+            }
+        }
+
+        // ── Cached files ──
+
+        function exportLogs() {
+            const logContainer = document.getElementById('logContainer');
+            const lines = logContainer.querySelectorAll('.log-line');
+            let text = '';
+            lines.forEach(l => { text += l.textContent + '\n'; });
+            if (!text) { alert('Логи пусты'); return; }
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `logs_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportLogs() {
+            const logContainer = document.getElementById('logContainer');
+            const lines = logContainer.querySelectorAll('.log-line');
+            const arr = [];
+            lines.forEach(l => arr.push(l.textContent));
+            if (!arr.length) { alert('Логи пусты'); return; }
+
+            fetch('/api/export-logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lines: arr })
+            })
+            .then(res => res.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `логи_${new Date().toLocaleDateString('ru-RU').replace(/\./g, '_')}.xlsx`;
+                a.click();
+                URL.revokeObjectURL(url);
+            })
+            .catch(() => alert('Ошибка экспорта'));
+        }
+
+        // Polling для автозагрузки — если сервер начал автозагрузку, подключаемся к SSE
+        let autoPollingInterval = null;
+
+        function startAutoPolling() {
+            if (autoPollingInterval) return;
+            autoPollingInterval = setInterval(async () => {
+                try {
+                    const res = await fetch('/api/auth/status');
+                    const data = await res.json();
+                    const activeSession = data.auto_download?.active_session;
+
+                    if (activeSession) {
+                        clearInterval(autoPollingInterval);
+                        autoPollingInterval = null;
+
+                        // Показываем прогресс автозагрузки
+                        resetProgressUI();
+                        const section = document.getElementById('progressSection');
+                        section.classList.add('show');
+
+                        const infoLine = document.createElement('div');
+                        infoLine.className = 'log-line info';
+                        infoLine.textContent = '🔄 Автозагрузка запущена...';
+                        document.getElementById('logContainer').appendChild(infoLine);
+
+                        currentSessionId = activeSession;
+                        listenProgress(activeSession);
+
+                        // После завершения — перезапускаем polling
+                        setTimeout(() => startAutoPolling(), 5000);
+                    }
+                } catch {}
+            }, 10000); // Проверяем каждые 10 сек
+        }
+
+        async function refreshCache() {
+            try {
+                const res = await fetch('/api/cached-files');
+                const data = await res.json();
+                const container = document.getElementById('cacheList');
+                const panel = document.getElementById('cachePanel');
+
+                if (!data.files || data.files.length === 0) {
+                    panel.style.display = 'none';
+                    return;
+                }
+
+                panel.style.display = '';
+                let html = '';
+
+                data.files.forEach(f => {
+                    const tagColor = f.type === 'portal'
+                        ? 'background: var(--accent-glow); color: var(--accent);'
+                        : 'background: var(--orange-dim); color: var(--orange);';
+                    const tagText = f.type === 'portal' ? 'ПОРТАЛ' : 'ЦАФАП';
+                    const sizeKb = (f.size / 1024).toFixed(0);
+
+                    html += `<div class="cache-item">
+                        <span class="cache-tag" style="${tagColor}">${tagText}</span>
+                        <span class="cache-name" title="${f.filename}">${f.filename}</span>
+                        <span class="cache-meta">${sizeKb} КБ · ${f.modified}</span>
+                        <div class="cache-actions">
+                            <button class="cache-btn cache-btn-upload" onclick="uploadCachedFile('${f.filename.replace(/'/g, "\\'")}')">📤 В ДОКС</button>
+                            <button class="cache-btn cache-btn-delete" onclick="deleteCachedFile('${f.filename.replace(/'/g, "\\'")}')">✕</button>
+                        </div>
+                    </div>`;
+                });
+
+                container.innerHTML = html;
+            } catch {}
+        }
+
+        async function uploadCachedFile(filename) {
+            try {
+                const res = await fetch('/api/cached-files/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка');
+                    return;
+                }
+
+                resetProgressUI();
+                const section = document.getElementById('progressSection');
+                section.classList.add('show');
+                section.scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('stopBtn').style.display = '';
+                currentSessionId = data.session_id;
+                listenProgress(data.session_id);
+
+            } catch (err) {
+                alert('Ошибка соединения');
+            }
+        }
+
+        async function uploadAllCached() {
+            try {
+                const res = await fetch('/api/cached-files/upload-all', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{}'
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'Нет файлов');
+                    return;
+                }
+
+                resetProgressUI();
+                const section = document.getElementById('progressSection');
+                section.classList.add('show');
+                section.scrollIntoView({ behavior: 'smooth' });
+                document.getElementById('stopBtn').style.display = '';
+                currentSessionId = data.session_id;
+                listenProgress(data.session_id);
+
+            } catch (err) {
+                alert('Ошибка соединения');
+            }
+        }
+
+        async function deleteCachedFile(filename) {
+            if (!confirm(`Удалить ${filename}?`)) return;
+
+            try {
+                await fetch('/api/cached-files/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename })
+                });
+                refreshCache();
+            } catch {}
+        }
+
+        // ── Ручной загрузчик ──
+
+        let manualTaskId = null;
+        let manualPollInterval = null;
+
+        async function startManualUpload() {
+            const fileInput = document.getElementById('manualFile');
+            if (!fileInput.files.length) { alert('Выберите файл'); return; }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('start_row', document.getElementById('manualStartRow').value);
+            formData.append('batch_size', document.getElementById('manualBatchSize').value);
+            formData.append('fixed_date', document.getElementById('manualFixedDate').value);
+            formData.append('original_name', fileInput.files[0].name);
+            formData.append('job_num', '1');
+            formData.append('run_num', '1');
+
+            try {
+                const res = await fetch('/api/manual/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (!res.ok) { alert(data.error); return; }
+
+                manualTaskId = data.task_id;
+                document.getElementById('manualProgress').style.display = '';
+                document.getElementById('manualCancelBtn').style.display = '';
+                document.getElementById('manualLogContainer').innerHTML = '';
+                document.getElementById('manualDownloadResult').style.display = 'none';
+                document.getElementById('manualDownloadLog').style.display = 'none';
+
+                // Polling статуса
+                let lastLogLen = 0;
+                manualPollInterval = setInterval(async () => {
+                    try {
+                        const sr = await fetch(`/api/manual/status/${manualTaskId}`);
+                        const sd = await sr.json();
+                        if (sr.status === 404) { clearInterval(manualPollInterval); return; }
+
+                        // Прогресс-бар
+                        const pct = sd.total > 0 ? Math.round(sd.progress / sd.total * 100) : 0;
+                        document.getElementById('manualProgressFill').style.width = pct + '%';
+
+                        // Логи
+                        const logC = document.getElementById('manualLogContainer');
+                        if (sd.logs.length > lastLogLen) {
+                            for (let j = lastLogLen; j < sd.logs.length; j++) {
+                                const line = document.createElement('div');
+                                line.className = 'log-line';
+                                if (sd.logs[j].startsWith('✅')) line.classList.add('success');
+                                else if (sd.logs[j].startsWith('❌') || sd.logs[j].startsWith('💥')) line.classList.add('error');
+                                else line.classList.add('info');
+                                line.textContent = sd.logs[j];
+                                logC.appendChild(line);
+                            }
+                            logC.scrollTop = logC.scrollHeight;
+                            lastLogLen = sd.logs.length;
+                        }
+
+                        // Завершение
+                        if (sd.status === 'done' || sd.status === 'error') {
+                            clearInterval(manualPollInterval);
+                            document.getElementById('manualCancelBtn').style.display = 'none';
+                            if (sd.has_file) document.getElementById('manualDownloadResult').style.display = '';
+                            if (sd.log_filename) document.getElementById('manualDownloadLog').style.display = '';
+                        }
+                    } catch {}
+                }, 1000);
+
+            } catch (err) { alert('Ошибка соединения'); }
+        }
+
+        async function cancelManual() {
+            if (!manualTaskId) return;
+            await fetch(`/api/manual/cancel/${manualTaskId}`, { method: 'POST' });
+        }
+
+        function downloadManualResult() {
+            if (manualTaskId) window.open(`/api/manual/download/${manualTaskId}`, '_blank');
+        }
+
+        function downloadManualLog() {
+            // Получаем имя файла из последнего статуса
+            if (manualTaskId) {
+                fetch(`/api/manual/status/${manualTaskId}`)
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.log_filename) window.open(`/api/manual/download_log/${d.log_filename}`, '_blank');
+                    });
+            }
+        }
+
+        // ── Init ──
+        checkAuthStatus();
+        refreshCache();
+
+        // Восстановление настроек автозагрузки
+        async function restoreAutoSettings() {
+            try {
+                const res = await fetch('/api/auth/status');
+                const data = await res.json();
+                const auto = data.auto_download;
+                if (auto) {
+                    document.getElementById('autoEnabled').checked = auto.enabled;
+                    document.getElementById('autoMode').value = auto.mode || 'interval';
+                    document.getElementById('autoInterval').value = auto.interval_minutes || 60;
+                    if (auto.schedule_time) document.getElementById('autoTime').value = auto.schedule_time;
+                    document.getElementById('autoUploadCheck').checked = auto.auto_upload || false;
+
+                    if (auto.enabled) {
+                        document.getElementById('autoSettings').style.display = 'flex';
+                        updateAutoUI();
+                        const desc = auto.mode === 'interval'
+                            ? `каждые ${auto.interval_minutes} мин`
+                            : `в ${auto.schedule_time}`;
+                        document.getElementById('autoStatusText').textContent = desc;
+                        startAutoPolling();
+                    }
+
+                    // Если есть активная сессия — подключаемся
+                    if (auto.active_session) {
+                        resetProgressUI();
+                        const section = document.getElementById('progressSection');
+                        section.classList.add('show');
+                        currentSessionId = auto.active_session;
+                        listenProgress(auto.active_session);
+                    }
+                }
+            } catch {}
+        }
+        restoreAutoSettings();
+</script>
+{% endblock %}
